@@ -32,6 +32,7 @@ def extract_fields(schema, root_schema=None, path="", visited_refs=None, array_l
     if "$ref" in schema:
         ref_path = schema["$ref"]
         if ref_path in visited_refs:
+            # Circular ref — emit a stub to avoid infinite recursion
             fields.append({
                 "Path": path,
                 "Type": "ref",
@@ -42,9 +43,10 @@ def extract_fields(schema, root_schema=None, path="", visited_refs=None, array_l
                 "Data": schema.get("default", "")
             })
             return fields
-        visited_refs.add(ref_path)
+        # Pass a new set (current ancestry + this ref) so sibling paths are unaffected
+        child_visited = visited_refs | {ref_path}
         ref_schema = resolve_ref(ref_path, root_schema)
-        fields.extend(extract_fields(ref_schema, root_schema, path, visited_refs, array_level))
+        fields.extend(extract_fields(ref_schema, root_schema, path, child_visited, array_level))
         return fields
 
     schema_type = schema.get("type")
@@ -63,7 +65,8 @@ def extract_fields(schema, root_schema=None, path="", visited_refs=None, array_l
                 "Data": subschema.get("default", "")
             }
             fields.append(field)
-            fields.extend(extract_fields(subschema, root_schema, prop_path, visited_refs, array_level))
+            # Each sibling property gets its own copy so visited refs don't bleed across
+            fields.extend(extract_fields(subschema, root_schema, prop_path, set(visited_refs), array_level))
 
     elif schema_type == "array" and "items" in schema:
         # Display array at current path
@@ -80,7 +83,7 @@ def extract_fields(schema, root_schema=None, path="", visited_refs=None, array_l
         # fields.append(field)
         # Recurse into items using [0] notation for this level
         item_path = f"{path}[0]" if path else "[0]"
-        fields.extend(extract_fields(item_schema, root_schema, item_path, visited_refs, array_level + 1))
+        fields.extend(extract_fields(item_schema, root_schema, item_path, set(visited_refs), array_level + 1))
 
     return fields
 
