@@ -1,8 +1,20 @@
 import json
 import openpyxl
 
+_TYPE_NAMES = {
+    "str": "string",
+    "int": "integer",
+    "float": "number",
+    "bool": "boolean",
+    "NoneType": "null",
+}
+
 def is_primitive(value):
-    return isinstance(value, (str, int, float, bool))
+    # None (JSON null) is treated as primitive so it doesn't break array type detection
+    return isinstance(value, (str, int, float, bool)) or value is None
+
+def _json_type(value):
+    return _TYPE_NAMES.get(type(value).__name__, type(value).__name__)
 
 def extract_instance_fields(data, path=""):
     """
@@ -16,14 +28,17 @@ def extract_instance_fields(data, path=""):
     if isinstance(data, dict):
         for key, value in data.items():
             prop_path = f"{path}.{key}" if path else key
-            if is_primitive(value):
+            if value is None:
+                # Skip null values — excel_to_instance ignores empty cells anyway
+                continue
+            elif is_primitive(value):
                 fields.append({
                     "Path": prop_path,
-                    "Type": type(value).__name__,
+                    "Type": _json_type(value),
                     "Value": value,
                 })
             elif isinstance(value, list):
-                # Check if list contains objects
+                # Check if list contains only primitives/nested arrays (no objects)
                 if all(is_primitive(i) or isinstance(i, list) for i in value):
                     # Primitive or nested array → keep as-is
                     fields.append({
