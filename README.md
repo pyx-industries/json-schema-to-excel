@@ -101,6 +101,18 @@ You can provide a **single file** or a **folder**. When a folder is given, all m
 
 ---
 
+## Colour Coding
+
+| Colour | Meaning | What to do |
+|---|---|---|
+| Dark blue (header row) | Column headers | Do not edit |
+| Light yellow | Required + writable field | **Must fill in** — mandatory per the schema |
+| Light blue | Optional + writable field | Fill in if you have the data; leave blank to omit |
+| Light grey | Structural row (Writable = No) | Do not edit — container rows used to build JSON structure |
+| White | Value cell of any writable row | **Type your value here** — the white cell is the editable input |
+
+---
+
 ## Instructions for Filling in an Excel Template
 
 > These instructions apply to Excel templates generated from a JSON Schema (mode 1).  
