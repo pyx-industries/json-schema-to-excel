@@ -55,11 +55,15 @@ def extract_fields(schema, root_schema=None, path="", visited_refs=None, array_l
         required = schema.get("required", [])
         for prop, subschema in schema["properties"].items():
             prop_path = f"{path}.{prop}" if path else prop
+            desc = subschema.get("description", "")
+            if "enum" in subschema:
+                enum_str = "Must be one of: " + ", ".join(str(v) for v in subschema["enum"])
+                desc = f"{desc}\n{enum_str}" if desc else enum_str
             field = {
                 "Path": prop_path,
                 "Type": subschema.get("type", "object") if "$ref" not in subschema else "ref",
                 "Required": "Yes" if prop in required else "No",
-                "Description": subschema.get("description", ""),
+                "Description": desc,
                 "Ref": subschema.get("$ref", ""),
                 "Writable": "Yes" if is_writable(subschema) else "No",
                 "Data": subschema.get("default", "")
